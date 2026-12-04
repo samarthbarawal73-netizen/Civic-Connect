@@ -11,7 +11,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Runs on http://127.0.0.1:5000 (SQLite by default — no MySQL needed for the demo).
+Runs on http://127.0.0.1:8080 (SQLite by default — no MySQL needed for the demo).
 
 ### Using MySQL
 
