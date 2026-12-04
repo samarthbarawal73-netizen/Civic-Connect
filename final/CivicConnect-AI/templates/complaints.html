@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Browse Complaints — CivicConnect AI{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+{% block content %}
+<div class="section-title reveal" style="margin-top:10px">
+  <h2>Browse <span class="grad">complaints</span></h2>
+  <p>Public complaints across the city — reporter identity is hidden.</p>
+</div>
+
+<form method="GET" class="reveal" style="display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap">
+  <input class="input" style="flex:1;min-width:220px" name="q" value="{{ q }}" placeholder="🔍 Search title, description, ID or location…" />
+  <select class="input" style="width:220px" name="category">
+    <option value="">All categories</option>
+    {% for key, c in categories.items() %}
+      <option value="{{ key }}" {{ 'selected' if key == cat else '' }}>{{ c.label }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary">Filter</button>
+</form>
+
+{% if complaints %}
+<div class="grid-3" style="grid-template-columns: 1fr 1fr; align-items:start">
+  <div>
+    {% for c in complaints %}
+    <div class="card complaint-card reveal" style="margin-bottom:14px">
+      {% if c.image_path %}<img class="thumb" src="{{ url_for('static', filename=c.image_path) }}" alt="" />{% endif %}
+      <div class="body">
+        <h3><a href="{{ url_for('citizen.track', cid=c.complaint_id) }}">{{ c.complaint_id }}</a> — {{ c.title }}</h3>
+        <div class="meta">{{ categories[c.category].label }} · {{ c.department or 'Unassigned' }} · {{ c.created_at.strftime('%d %b %Y') }}</div>
+        <p style="color:var(--muted);font-size:13px">{{ c.description[:140] }}{% if c.description|length > 140 %}…{% endif %}</p>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <span class="badge badge-{{ c.category }}">{{ categories[c.category].label }}</span>
+          <span class="badge badge-{{ c.status }}">{{ status_labels[c.status] }}</span>
+          <span class="badge badge-{{ c.priority }}">{{ c.priority }} priority</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card reveal" style="position:sticky;top:90px">
+    <h3 style="margin-bottom:14px">🗺️ Complaint map</h3>
+    <div id="map"></div>
+    <p style="font-size:12px;color:var(--muted);margin-top:10px">Markers show complaints with GPS coordinates.</p>
+  </div>
+</div>
+{% else %}
+<div class="card empty"><div class="big">📭</div><h3>No complaints found</h3><p>Try a different search or <a href="{{ url_for('citizen.report') }}">report an issue</a>.</p></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if complaints %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const points = {{ points | tojson }};
+const map = L.map('map').setView([28.6139, 77.2090], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+const colors = { pothole: '#f87171', garbage: '#fbbf24', water_leakage: '#22d3ee', streetlight: '#a5b4fc' };
+let any = false;
+points.forEach(c => {
+  if (c.latitude == null || c.longitude == null) return;
+  any = true;
+  L.circleMarker([c.latitude, c.longitude], {
+    radius: 9, color: '#0b1220', weight: 2,
+    fillColor: colors[c.category] || '#22d3ee', fillOpacity: .95
+  }).addTo(map).bindPopup(`<b>${c.complaint_id}</b><br>${c.title}<br>${c.status}`);
+});
+if (any) map.fitBounds(L.featureGroup(points.filter(c => c.latitude != null).map(c => L.marker([c.latitude, c.longitude]))).getBounds().pad(0.2));
+</script>
+{% endif %}
+{% endblock %}

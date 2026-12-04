@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — CivicConnect AI{% endblock %}
+{% block content %}
+<div class="section-title reveal" style="margin-top:10px">
+  <h2>Admin <span class="grad">Dashboard</span></h2>
+  <p>Assign complaints to departments, set priorities, monitor city-wide stats.</p>
+</div>
+
+<div class="grid-4" style="margin-bottom:24px">
+  <div class="card stat-card reveal"><div class="stat-num" style="color:var(--accent)">{{ stats.total }}</div><div class="stat-label">Total Complaints</div></div>
+  <div class="card stat-card reveal reveal-d1"><div class="stat-num" style="color:var(--amber)">{{ stats.pending + stats.assigned }}</div><div class="stat-label">Pending / Assigned</div></div>
+  <div class="card stat-card reveal reveal-d2"><div class="stat-num" style="color:#a5b4fc">{{ stats.in_progress }}</div><div class="stat-label">In Progress</div></div>
+  <div class="card stat-card reveal reveal-d3"><div class="stat-num" style="color:var(--green)">{{ stats.resolved }}</div><div class="stat-label">Resolved</div></div>
+</div>
+
+<div class="grid-3" style="margin-bottom:24px">
+  <div class="card reveal">
+    <h3 style="margin-bottom:16px">By Category</h3>
+    {% for cat, count in by_category.items() %}
+      <div style="display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <span>{{ categories[cat].label }}</span><strong>{{ count }}</strong>
+      </div>
+    {% else %}<p style="color:var(--muted)">No data yet.</p>{% endfor %}
+  </div>
+  <div class="card reveal reveal-d1">
+    <h3 style="margin-bottom:16px">By Department</h3>
+    {% for dept, count in by_department.items() %}
+      <div style="display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid var(--border)">
+        <span>{{ dept }}</span><strong>{{ count }}</strong>
+      </div>
+    {% else %}<p style="color:var(--muted)">No data yet.</p>{% endfor %}
+  </div>
+  <div class="card reveal reveal-d2">
+    <h3 style="margin-bottom:16px">Quick Links</h3>
+    <a href="{{ url_for('admin.users') }}" class="btn btn-ghost btn-block" style="margin-bottom:10px">👥 Manage Users</a>
+    <a href="{{ url_for('citizen.complaints') }}" class="btn btn-ghost btn-block">🗺️ Public Complaint Map</a>
+  </div>
+</div>
+
+<h3 style="margin-bottom:14px">All Complaints ({{ complaints|length }})</h3>
+<div class="card reveal" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Title</th><th>Category</th><th>Department</th><th>Status</th><th>Priority</th><th>Assign / Priority</th>
+      </tr></thead>
+      <tbody>
+      {% for c in complaints %}
+        <tr>
+          <td><a href="{{ url_for('citizen.track', cid=c.complaint_id) }}"><strong>{{ c.complaint_id }}</strong></a><br><small style="color:var(--muted)">{{ c.created_at.strftime('%d %b') }}</small></td>
+          <td style="max-width:220px">{{ c.title }}<br><small style="color:var(--muted)">{{ c.location_text or '' }}</small></td>
+          <td><span class="badge badge-{{ c.category }}">{{ categories[c.category].label }}</span></td>
+          <td>{{ c.department or '—' }}</td>
+          <td><span class="badge badge-{{ c.status }}">{{ c.status.replace('_',' ') }}</span></td>
+          <td><span class="badge badge-{{ c.priority }}">{{ c.priority }}</span></td>
+          <td>
+            <form method="POST" action="{{ url_for('admin.assign', cid=c.id) }}" style="display:flex;gap:6px;flex-wrap:wrap">
+              <select name="department" class="input" style="width:150px;padding:6px 10px;font-size:12px">
+                {% for d in departments %}<option value="{{ d }}" {{ 'selected' if c.department == d else '' }}>{{ d }}</option>{% endfor %}
+              </select>
+              <select name="priority" class="input" style="width:90px;padding:6px 10px;font-size:12px">
+                {% for p in priorities %}<option value="{{ p }}" {{ 'selected' if c.priority == p else '' }}>{{ p }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-primary btn-sm">Save</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px">No complaints yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

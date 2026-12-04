@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Users — Admin — CivicConnect AI{% endblock %}
+{% block content %}
+<div class="section-title" style="margin-top:10px">
+  <h2>Registered Users</h2>
+  <p>All accounts on the platform.</p>
+</div>
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Department</th><th>Joined</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td><span class="badge badge-{{ 'resolved' if u.role == 'admin' else 'assigned' if u.role == 'department' else 'pending' }}">{{ u.role }}</span></td>
+          <td>{{ u.department or '—' }}</td>
+          <td>{{ u.created_at.strftime('%d %b %Y') if u.created_at else '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p style="margin-top:20px"><a href="{{ url_for('admin.dashboard') }}">← Back to dashboard</a></p>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ complaint.complaint_id }} — Track — CivicConnect AI{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+{% block content %}
+<div class="card reveal" style="max-width:860px;margin:30px auto">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+    <div>
+      <h2>{{ complaint.complaint_id }}</h2>
+      <p style="color:var(--muted);margin-top:4px">{{ complaint.title }}</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="badge badge-{{ complaint.category }}">{{ categories[complaint.category].label }}</span>
+      <span class="badge badge-{{ complaint.status }}">{{ status_labels[complaint.status] }}</span>
+      <span class="badge badge-{{ complaint.priority }}">{{ complaint.priority }} priority</span>
+    </div>
+  </div>
+
+  <div class="timeline">
+    {% set order = ['pending','assigned','in_progress','resolved'] %}
+    {% set cur = order.index(complaint.status) %}
+    {% for s in order %}
+    <div class="tl-step {{ 'done' if loop.index0 < cur else 'current' if loop.index0 == cur else '' }}">
+      <div class="dot"></div><span>{{ status_labels[s] }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="grid-3" style="grid-template-columns: 1fr 1fr; align-items:start">
+    <div>
+      {% if complaint.image_path %}
+        <img src="{{ url_for('static', filename=complaint.image_path) }}" alt="complaint photo" style="width:100%;border-radius:12px;margin-bottom:16px" />
+      {% endif %}
+      {% if complaint.completion_photo %}
+        <h4 style="margin:14px 0 8px;color:var(--green)">✅ Completion photo</h4>
+        <img src="{{ url_for('static', filename=complaint.completion_photo) }}" alt="completion" style="width:100%;border-radius:12px;margin-bottom:16px" />
+      {% endif %}
+      <p style="color:var(--muted);font-size:14px;line-height:1.7">{{ complaint.description }}</p>
+      <div class="meta" style="margin-top:14px;color:var(--muted);font-size:13px">
+        📍 {{ complaint.location_text or 'No location text' }}<br>
+        🏛️ Department: <strong>{{ complaint.department or 'Pending assignment' }}</strong><br>
+        🕐 Reported: {{ complaint.created_at.strftime('%d %b %Y, %H:%M') }}
+        {% if complaint.resolved_at %}<br>✅ Resolved: {{ complaint.resolved_at.strftime('%d %b %Y, %H:%M') }}{% endif %}
+      </div>
+      {% if complaint.resolution_notes %}
+        <div style="margin-top:14px;padding:14px;background:var(--card2);border-radius:10px;font-size:14px">
+          <strong>Department notes:</strong><br>{{ complaint.resolution_notes }}
+        </div>
+      {% endif %}
+    </div>
+    <div>
+      {% if complaint.latitude is not none %}
+        <div id="map"></div>
+      {% else %}
+        <div class="card" style="text-align:center;color:var(--muted)">📍 No GPS coordinates for this complaint</div>
+      {% endif %}
+    </div>
+  </div>
+  <div style="margin-top:24px;text-align:center">
+    <a href="{{ url_for('citizen.complaints') }}" class="btn btn-ghost">← Back to complaints</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if complaint.latitude is not none %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([{{ complaint.latitude }}, {{ complaint.longitude }}], 16);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+L.marker([{{ complaint.latitude }}, {{ complaint.longitude }}]).addTo(map).bindPopup('{{ complaint.complaint_id }} — {{ complaint.title }}').openPopup();
+</script>
+{% endif %}
+{% endblock %}

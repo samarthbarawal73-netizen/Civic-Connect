@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Department Dashboard — CivicConnect AI{% endblock %}
+{% block content %}
+<div class="section-title reveal" style="margin-top:10px">
+  <h2>{{ department }} <span class="grad">Dashboard</span></h2>
+  <p>Complaints assigned to your department — update progress and upload completion photos.</p>
+</div>
+
+<div class="grid-4" style="margin-bottom:24px">
+  <div class="card stat-card reveal"><div class="stat-num" style="color:var(--accent)">{{ stats.total }}</div><div class="stat-label">Total Assigned</div></div>
+  <div class="card stat-card reveal reveal-d1"><div class="stat-num" style="color:#a5b4fc">{{ stats.assigned }}</div><div class="stat-label">Assigned</div></div>
+  <div class="card stat-card reveal reveal-d2"><div class="stat-num" style="color:var(--amber)">{{ stats.in_progress }}</div><div class="stat-label">In Progress</div></div>
+  <div class="card stat-card reveal reveal-d3"><div class="stat-num" style="color:var(--green)">{{ stats.resolved }}</div><div class="stat-label">Resolved</div></div>
+</div>
+
+{% for c in complaints %}
+<div class="card reveal" style="margin-bottom:18px">
+  <div class="complaint-card">
+    {% if c.image_path %}<img class="thumb" src="{{ url_for('static', filename=c.image_path) }}" alt="" />{% endif %}
+    <div class="body" style="flex:1">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <div>
+          <h3><a href="{{ url_for('citizen.track', cid=c.complaint_id) }}">{{ c.complaint_id }}</a> — {{ c.title }}</h3>
+          <div class="meta">{{ categories[c.category].label }} · {{ c.location_text or 'No location' }} · {{ c.created_at.strftime('%d %b %Y') }} · <span class="badge badge-{{ c.priority }}">{{ c.priority }}</span></div>
+          <p style="color:var(--muted);font-size:14px;margin-top:8px">{{ c.description }}</p>
+          {% if c.resolution_notes %}<p style="margin-top:8px;font-size:13px"><strong>Notes:</strong> {{ c.resolution_notes }}</p>{% endif %}
+        </div>
+        <span class="badge badge-{{ c.status }}" style="font-size:13px;padding:6px 14px">{{ c.status.replace('_',' ') }}</span>
+      </div>
+
+      <form method="POST" action="{{ url_for('department.update', cid=c.id) }}" enctype="multipart/form-data" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input class="input" style="flex:1;min-width:200px" name="notes" placeholder="Update note (optional)…" />
+        <input type="file" name="completion_photo" accept="image/png,image/jpeg,image/webp" class="input" style="width:230px;padding:8px" />
+        {% if c.status == 'assigned' %}
+          <button class="btn btn-primary btn-sm" name="action" value="start">▶ Start Work</button>
+        {% elif c.status == 'in_progress' %}
+          <button class="btn btn-success btn-sm" name="action" value="resolve">✅ Mark Resolved</button>
+        {% elif c.status == 'resolved' %}
+          <button class="btn btn-ghost btn-sm" name="action" value="reopen">↩ Reopen</button>
+        {% endif %}
+        <button class="btn btn-ghost btn-sm" name="action" value="note" type="submit">💬 Save Note</button>
+      </form>
+      {% if c.completion_photo %}
+        <div style="margin-top:12px">
+          <small style="color:var(--green);font-weight:700">Completion photo:</small><br>
+          <img src="{{ url_for('static', filename=c.completion_photo) }}" alt="completion" style="max-width:280px;border-radius:10px;margin-top:6px" />
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card empty"><div class="big">🏛️</div><h3>No complaints assigned</h3><p>New reports routed to {{ department }} will appear here.</p></div>
+{% endfor %}
+{% endblock %}

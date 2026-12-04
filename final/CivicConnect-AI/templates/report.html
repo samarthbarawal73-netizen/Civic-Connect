@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Report an Issue — CivicConnect AI{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+{% block content %}
+<div class="section-title reveal" style="margin-top:10px">
+  <h2>Report a civic <span class="grad">issue</span></h2>
+  <p>Upload a photo, describe the problem, and pin the location. AI will suggest a category.</p>
+</div>
+
+<div class="grid-3" style="grid-template-columns: 1.2fr .8fr; align-items:start">
+  <form class="card reveal reveal-d1" method="POST" enctype="multipart/form-data" id="reportForm">
+    <div class="field">
+      <label>Title *</label>
+      <input class="input" name="title" id="title" required placeholder="e.g. Large pothole near bus stop" />
+    </div>
+    <div class="field">
+      <label>Description *</label>
+      <textarea class="input" name="description" id="description" required placeholder="Describe the issue in detail…"></textarea>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select class="input" name="category" id="category">
+        <option value="auto">🤖 Auto-detect with AI</option>
+        {% for key, cat in categories.items() %}
+          <option value="{{ key }}">{{ cat.label }} — {{ cat.department }}</option>
+        {% endfor %}
+      </select>
+      <div class="ai-panel" id="aiPanel" style="display:none">
+        <h4>⚡ AI Prediction</h4>
+        <div class="ai-row"><span>Category</span><strong id="aiCat">—</strong></div>
+        <div class="ai-row"><span>Confidence</span><strong id="aiConf">—</strong></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px">Wrong prediction? Pick the correct category above before submitting.</p>
+      </div>
+    </div>
+    <div class="field">
+      <label>Photo evidence</label>
+      <div class="dropzone" id="dropzone">
+        <input type="file" name="image" id="imageInput" accept="image/png,image/jpeg,image/webp" hidden />
+        <div id="dzText">📸 <strong>Click or drag</strong> an image here<br><small>PNG / JPG / WEBP — max 5MB</small></div>
+        <img id="preview" style="display:none" alt="preview" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Location</label>
+      <input class="input" name="location_text" placeholder="e.g. MG Road, Sector 12" />
+      <p style="font-size:12px;color:var(--muted);margin-top:6px">Or click the map to drop a pin — coordinates are saved automatically.</p>
+    </div>
+    <input type="hidden" name="latitude" id="latitude" />
+    <input type="hidden" name="longitude" id="longitude" />
+    <div id="map"></div>
+    <button class="btn btn-primary btn-block" type="submit" style="margin-top:20px">Submit Complaint →</button>
+  </form>
+
+  <div class="reveal reveal-d2">
+    <div class="card" style="margin-bottom:20px">
+      <h3 style="margin-bottom:12px">📋 What happens next</h3>
+      <ol style="color:var(--muted);font-size:14px;line-height:1.9;padding-left:20px">
+        <li>You get a unique ID like <strong style="color:var(--accent)">CCAI-2026-001</strong></li>
+        <li>Complaint is routed to the right department</li>
+        <li>Track every status change in real time</li>
+        <li>Department uploads proof when resolved</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:12px">🧪 Try the AI</h3>
+      <p style="color:var(--muted);font-size:13px">Fill in the title and description, then click <strong>Predict</strong> to see the AI classification before submitting.</p>
+      <button class="btn btn-ghost btn-block" type="button" id="predictBtn" style="margin-top:12px">🤖 Predict Category</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map').setView([28.6139, 77.2090], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+let marker = null;
+map.on('click', function(e) {
+  document.getElementById('latitude').value = e.latlng.lat.toFixed(6);
+  document.getElementById('longitude').value = e.latlng.lng.toFixed(6);
+  if (marker) map.removeLayer(marker);
+  marker = L.marker(e.latlng).addTo(map).bindPopup('Complaint location').openPopup();
+});
+
+const dz = document.getElementById('dropzone');
+const input = document.getElementById('imageInput');
+const preview = document.getElementById('preview');
+dz.onclick = () => input.click();
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag'); };
+dz.ondragleave = () => dz.classList.remove('drag');
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) { input.files = e.dataTransfer.files; showPreview(); } };
+input.onchange = showPreview;
+function showPreview() {
+  const f = input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => { preview.src = ev.target.result; preview.style.display = 'block'; document.getElementById('dzText').style.display = 'none'; };
+  r.readAsDataURL(f);
+}
+
+async function predict() {
+  const title = document.getElementById('title').value;
+  const desc = document.getElementById('description').value;
+  const file = input.files[0];
+  const res = await fetch('{{ url_for("citizen.api_classify") }}', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ title, description: desc, filename: file ? file.name : '' })
+  });
+  const data = await res.json();
+  const panel = document.getElementById('aiPanel');
+  panel.style.display = 'block';
+  if (data.category) {
+    const labels = { pothole: 'Pothole', garbage: 'Garbage / Waste', water_leakage: 'Water Leakage', streetlight: 'Streetlight' };
+    document.getElementById('aiCat').textContent = labels[data.category] || data.category;
+    document.getElementById('aiConf').textContent = Math.round(data.confidence * 100) + '%';
+    document.getElementById('category').value = data.category;
+  } else {
+    document.getElementById('aiCat').textContent = 'No clear match — please pick manually';
+    document.getElementById('aiConf').textContent = '—';
+  }
+}
+document.getElementById('predictBtn').onclick = predict;
+</script>
+{% endblock %}

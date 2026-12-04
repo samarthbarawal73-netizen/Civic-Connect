@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}CivicConnect AI — Report. Resolve. Transform Your City.{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <div class="hero-badge reveal">🏙️ Smart Cities · Civic Tech Platform</div>
+    <h1 class="reveal reveal-d1">Report. Resolve.<br><span class="grad">Transform Your City.</span></h1>
+    <p class="reveal reveal-d2">CivicConnect AI helps citizens report potholes, garbage, water leakages and broken streetlights — then routes each complaint to the right municipal department and tracks it until it's resolved.</p>
+    <div class="hero-cta reveal reveal-d3">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('citizen.report') }}" class="btn btn-primary">📸 Report an Issue</a>
+        <a href="{{ url_for('citizen.complaints') }}" class="btn btn-ghost">🔍 Browse Complaints</a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Get Started Free</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-ghost">Login</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-visual reveal reveal-d2">
+    <div class="map-grid"></div>
+    <div class="pin" style="top:30%;left:35%"></div>
+    <div class="pin p2" style="top:55%;left:60%"></div>
+    <div class="pin p3" style="top:70%;left:30%"></div>
+    <div class="float-card fc1">⚡ Pothole · High priority</div>
+    <div class="float-card fc2">💡 Routed → Electrical Services</div>
+    <div class="float-card fc3">✅ Resolved in 4.2h</div>
+  </div>
+</section>
+
+<section>
+  <div class="section-title reveal">
+    <h2>How it <span class="grad">works</span></h2>
+    <p>From report to resolution in four simple steps</p>
+  </div>
+  <div class="grid-4">
+    <div class="card reveal"><div class="feature-icon">📸</div><h3>1. Report</h3><p>Upload a photo, describe the issue and pin the exact location on the map.</p></div>
+    <div class="card reveal reveal-d1"><div class="feature-icon">🤖</div><h3>2. AI Classifies</h3><p>AI predicts the category — pothole, garbage, water leakage or streetlight — and you can correct it.</p></div>
+    <div class="card reveal reveal-d2"><div class="feature-icon">🏛️</div><h3>3. Department Acts</h3><p>Admin assigns the complaint; the department updates progress and uploads proof of work.</p></div>
+    <div class="card reveal reveal-d3"><div class="feature-icon">✅</div><h3>4. Track Resolution</h3><p>Follow every status change with your unique complaint ID until it's resolved.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="section-title reveal">
+    <h2>Issue <span class="grad">categories</span></h2>
+    <p>Each routed to a specialized municipal department</p>
+  </div>
+  <div class="grid-4">
+    <div class="card reveal" style="text-align:center"><div class="feature-icon" style="margin:0 auto 12px">🛣️</div><h3>Pothole</h3><p style="color:var(--muted);font-size:13px;margin-top:6px">Public Works</p></div>
+    <div class="card reveal reveal-d1" style="text-align:center"><div class="feature-icon" style="margin:0 auto 12px">🗑️</div><h3>Garbage / Waste</h3><p style="color:var(--muted);font-size:13px;margin-top:6px">Sanitation</p></div>
+    <div class="card reveal reveal-d2" style="text-align:center"><div class="feature-icon" style="margin:0 auto 12px">💧</div><h3>Water Leakage</h3><p style="color:var(--muted);font-size:13px;margin-top:6px">Water &amp; Sewerage</p></div>
+    <div class="card reveal reveal-d3" style="text-align:center"><div class="feature-icon" style="margin:0 auto 12px">💡</div><h3>Streetlight</h3><p style="color:var(--muted);font-size:13px;margin-top:6px">Electrical Services</p></div>
+  </div>
+</section>
+{% endblock %}

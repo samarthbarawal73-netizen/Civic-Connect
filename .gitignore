@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Next.js
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python / Flask
+instance/
+*.db
+.env
+
+# Uploads (user-generated)
+final/CivicConnect-AI/static/uploads/*
+!final/CivicConnect-AI/static/uploads/.gitkeep
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

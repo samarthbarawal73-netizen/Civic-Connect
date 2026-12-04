@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}My Complaints — CivicConnect AI{% endblock %}
+{% block content %}
+<div class="section-title reveal" style="margin-top:10px">
+  <h2>My <span class="grad">complaints</span></h2>
+  <p>All issues you've reported, with live status.</p>
+</div>
+{% if complaints %}
+  {% for c in complaints %}
+  <div class="card complaint-card reveal" style="margin-bottom:14px">
+    {% if c.image_path %}<img class="thumb" src="{{ url_for('static', filename=c.image_path) }}" alt="" />{% endif %}
+    <div class="body">
+      <h3><a href="{{ url_for('citizen.track', cid=c.complaint_id) }}">{{ c.complaint_id }}</a> — {{ c.title }}</h3>
+      <div class="meta">{{ categories[c.category].label }} · {{ c.department or 'Unassigned' }} · {{ c.created_at.strftime('%d %b %Y') }}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge badge-{{ c.status }}">{{ status_labels[c.status] }}</span>
+        <span class="badge badge-{{ c.priority }}">{{ c.priority }}</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="card empty"><div class="big">📭</div><h3>No complaints yet</h3><p><a href="{{ url_for('citizen.report') }}">Report your first issue</a>.</p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Login — CivicConnect AI{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-hero reveal">
+    <div class="orb orb1"></div><div class="orb orb2"></div>
+    <h2>Welcome back to<br><span class="grad">CivicConnect AI</span></h2>
+    <p>Report issues, track resolutions, and help transform your city — one complaint at a time.</p>
+  </div>
+  <div class="card form-card reveal reveal-d1" style="margin:0">
+    <h2 style="margin-bottom:6px">Welcome back</h2>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:24px">Log in to report or track complaints.</p>
+    <form method="POST">
+      <div class="field">
+        <label>Username or Email</label>
+        <input class="input" name="identifier" required autofocus />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input class="input" type="password" name="password" required />
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Login →</button>
+    </form>
+    <p style="text-align:center;margin-top:18px;font-size:14px;color:var(--muted)">
+      No account? <a href="{{ url_for('auth.register') }}">Register</a>
+    </p>
+    <div style="margin-top:20px;padding:14px;background:var(--card2);border-radius:12px;font-size:12px;color:var(--muted);border:1px solid var(--border)">
+      <strong style="color:var(--text)">Demo accounts</strong><br>
+      Citizen: citizen@demo.com / citizen123<br>
+      Admin: admin@demo.com / admin123<br>
+      Dept: pw@demo.com / dept123 (also san@, water@, elec@demo.com)
+    </div>
+  </div>
+</div>
+{% endblock %}
